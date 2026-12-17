@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guess my phone PIN</title>
+<style>
+  body { text-align:center; font-family:sans-serif; background:white; color:black; }
+  a { color:black; }
+</style>
+
+<h1>Guess my phone PIN!</h1>
+<input id="guess" inputmode="numeric" maxlength="4" size="6">
+<button id="go">Guess</button>
+<p id="msg"></p>
+<p>It has been incorrectly guessed <b id="wrong">0</b> times and correctly guessed <b id="right">0</b> times!</p>
+<hr>
+<p>If you liked this site check out my other sites at:<a href="https://leobastiens.space">leobastiens.space</a></p>
+
+<script>
+//hey why you looking here thats cheating just sad ngl
+const PIN = "1428";
+const DB = "https://guessmypin-8728b-default-rtdb.firebaseio.com/counts.json";
+
+async function show() {
+  const res = await fetch(DB);
+  if (!res.ok) return;
+  const counts = await res.json() || {};
+  wrong.textContent = counts.wrong || 0;
+  right.textContent = counts.right || 0;
+}
+
+function lock() {
+  go.textContent = "🔒";
+  go.disabled = guess.disabled = true;
+}
+
+go.onclick = async () => {
+  if (!/^\d{4}$/.test(guess.value)) return msg.textContent = "Type 4 numbers.";
+
+  const correct = guess.value === PIN;
+  msg.textContent = correct ? "You got it!" : "Nope, try again.";
+  if (correct) {
+    localStorage.solved = "yes";
+    lock();
+  } else {
+    go.disabled = true;
+  }
+
+  try {
+    const res = await fetch(DB, {
+      method: "PATCH",
+      body: JSON.stringify({ [correct ? "right" : "wrong"]: { ".sv": { increment: 1 } } })
+    });
+    if (!res.ok) throw new Error();
+    await show();
+  } catch {
+    msg.textContent += " (Couldn't save that to the scoreboard.)";
+  }
+
+  if (!correct) go.disabled = false;
+};
+
+guess.onkeydown = e => { if (e.key === "Enter") go.click(); };
+
+if (localStorage.solved) lock();
+show();
+setInterval(show, 10000);
+</script>
